@@ -22,6 +22,31 @@ test.describe('page', () => {
   });
 });
 
+test('should create a Galata page in an existing context', async ({
+  baseURL,
+  browser,
+  context,
+  waitForApplication
+}) => {
+  const firstPage = await context.newPage();
+  const options = {
+    autoGoto: false,
+    baseURL: baseURL!,
+    browser,
+    context,
+    waitForApplication
+  };
+  const { page: secondPage } = await galata.newPage(options);
+
+  expect(context.pages()).toHaveLength(2);
+  expect(secondPage.context()).toBe(firstPage.context());
+  expect(secondPage).toBeInstanceOf(JupyterLabPage);
+  await secondPage.setContent(
+    '<script id="jupyter-config-data" type="application/json">{"appName":"Second tab"}</script>'
+  );
+  expect(await secondPage.getOption('appName')).toBe('Second tab');
+});
+
 test.describe('mockSettings', () => {
   test.use({
     mockSettings: {

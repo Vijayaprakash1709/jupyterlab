@@ -18,6 +18,7 @@ import type {
   APIRequestContext,
   APIResponse,
   Browser,
+  BrowserContext,
   Page
 } from '@playwright/test';
 import * as json5 from 'json5';
@@ -214,6 +215,19 @@ export namespace galata {
   }
 
   /**
+   * Options to create a new page in an existing browser context.
+   */
+  export interface INewPageInContextOption extends Omit<
+    INewPageOption,
+    'browser'
+  > {
+    /**
+     * Playwright browser context to reuse.
+     */
+    context: BrowserContext;
+  }
+
+  /**
    * Add the Galata helpers to the page model
    *
    * @param page Playwright page model
@@ -363,11 +377,13 @@ export namespace galata {
   }
 
   /**
-   * Create a page with Galata helpers for the given browser in a new context.
+   * Create a page with Galata helpers in an existing context or a new one.
    *
    * @returns Playwright page model with Galata helpers
    */
-  export async function newPage(options: INewPageOption): Promise<{
+  export async function newPage(
+    options: INewPageOption | INewPageInContextOption
+  ): Promise<{
     page: IJupyterLabPageFixture;
     kernels: Map<string, Kernel.IModel> | null;
     sessions: Map<string, Session.IModel> | null;
@@ -377,7 +393,6 @@ export namespace galata {
       appPath,
       autoGoto,
       baseURL,
-      browser,
       waitForApplication,
       mockConfig,
       mockKernels,
@@ -404,7 +419,10 @@ export namespace galata {
       tmpPath: '',
       ...options
     };
-    const context = await browser.newContext();
+    const context =
+      'context' in options
+        ? options.context
+        : await options.browser.newContext();
     const page = await context.newPage();
 
     const kernels = mockKernels ? new Map<string, Kernel.IModel>() : null;
